@@ -40,7 +40,7 @@ on:
         default: "600"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref_name }}
@@ -85,6 +85,33 @@ jobs:
         if: always()
         run: |
           echo "=== GESSO VERDICT ${{ steps.gesso.outputs.verdict }} exit ${{ steps.gesso.outputs.exit-code }} ==="
+
+      - name: Record evidence on ci-evidence branch
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GESSO_VERDICT: ${{ steps.gesso.outputs.verdict }}
+          GESSO_CODE: ${{ steps.gesso.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          if [ -f gesso-terminal.txt ]; then cp gesso-terminal.txt evidence/terminal.txt; fi
+          if [ -f gesso-report.json ]; then cp gesso-report.json evidence/report.json; fi
+          if [ -f gesso-bundle.tar.gz ]; then cp gesso-bundle.tar.gz evidence/bundle.tar.gz; fi
+          {
+            echo "run_url=$RUN_URL"
+            echo "verdict=$GESSO_VERDICT"
+            echo "exit_code=$GESSO_CODE"
+            echo "sha=$GITHUB_SHA"
+            echo "runner_image=$ImageOS $ImageVersion"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > evidence/meta.txt
+          git config user.name "gesso-ci"
+          git config user.email "gesso-ci@users.noreply.github.com"
+          git checkout -B ci-evidence
+          git add -f evidence
+          git commit -m "ci: capture from run ${{ github.run_id }}" || echo "nothing to commit"
+          git push --force origin ci-evidence
 
       - name: Upload report and bundle
         if: always()

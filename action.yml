@@ -108,8 +108,8 @@ runs:
         if [ "$GESSO_INPUT_POOL_SIZE_GIB" != "0" ] && [ -n "$GESSO_INPUT_POOL_SIZE_GIB" ]; then flags+=(--pool-size-gib "$GESSO_INPUT_POOL_SIZE_GIB"); fi
         if [ "$GESSO_INPUT_EXPLAIN" = "false" ]; then flags+=(--no-explain); fi
         set +e
-        node dist/cli.js "${flags[@]}"
-        code=$?
+        node dist/cli.js "${flags[@]}" 2>&1 | tee gesso-terminal.txt
+        code=${PIPESTATUS[0]}
         set -e
         verdict=""
         if [ -f "$GESSO_INPUT_JSON_REPORT" ]; then
