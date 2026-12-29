@@ -1,0 +1,417 @@
+:root {
+  --surface: #FAFAF7;
+  --surface-raised: #FFFFFF;
+  --surface-ledger: #F3F3EE;
+  --text: #171713;
+  --text-muted: #55554D;
+  --border: #D8D8CF;
+  --border-strong: #171713;
+  --action: #0B4FD6;
+  --action-text: #FFFFFF;
+  --focus: #0B4FD6;
+  --action-hover: #0A42B4;
+  --surface-hover: #EFEFE8;
+  --status-pass: #137333;
+  --status-fail: #B3261E;
+  --status-warn: #8A5A00;
+  --status-info: #3D5A99;
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --z-topbar: 10;
+  --z-artefact: 1;
+  --display: 40/44 Inter;
+  --heading: 24/30 Inter;
+  --section: 18/26 Inter;
+  --body: 16/26 Inter;
+  --small: 14/22 Inter;
+  --ledger-mono: 13.5/22 "IBM Plex Mono", ui-monospace, monospace;
+  --caption: 12.5/18 uppercase tracking 0.08em Inter;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #101210;
+    --surface-raised: #171917;
+    --surface-ledger: #141614;
+    --text: #F2F2EC;
+    --text-muted: #B8B8AE;
+    --border: #2E322E;
+    --border-strong: #F2F2EC;
+    --action: #8AB4FF;
+    --action-text: #0B1526;
+    --focus: #8AB4FF;
+    --action-hover: #A8C6FF;
+    --surface-hover: #1E211E;
+    --status-pass: #7BD88F;
+    --status-fail: #FF9D94;
+    --status-warn: #FFC46B;
+    --status-info: #A8C2F0;
+    --border-disabled: #3A3F3A;
+    --action-disabled-bg: #232623;
+    --action-disabled-text: #A9AEA9;
+  }
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-padding-top: 72px; }
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--surface);
+  line-height: 1.625;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topbar);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.mark {
+  width: 24px;
+  height: 24px;
+}
+
+.nav {
+  display: none;
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 8px 0;
+  border-bottom: 2px solid transparent;
+  touch-action: manipulation;
+  min-height: 44px;
+}
+
+.nav a:hover { color: var(--text); }
+
+.nav-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: var(--radius-s);
+}
+
+.nav-toggle:hover { background: var(--surface-hover); }
+
+.menu-panel {
+  display: none;
+  padding: 16px 20px 24px;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  flex-direction: column;
+}
+
+.menu-panel a {
+  color: var(--text);
+  text-decoration: none;
+  padding: 10px 0;
+  min-height: 44px;
+}
+
+.menu-panel a:hover { color: var(--text-muted); }
+
+.opening {
+  padding: 48px 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+  text-measure: 68ch;
+}
+
+h1 {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px 0;
+}
+
+.identity {
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--text-muted);
+  margin: 0 0 16px 0;
+}
+
+.lede {
+  font-size: 16px;
+  line-height: 26px;
+  margin: 0 0 24px 0;
+  max-width: 68ch;
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+button.copy {
+  background: var(--action);
+  color: var(--action-text);
+  border: none;
+  border-radius: var(--radius-s);
+  padding: 10px 16px;
+  font-size: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+button.copy:hover { background: var(--action-hover); }
+
+button.copy:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button.copy[disabled] {
+  background: var(--action-disabled-bg);
+  color: var(--action-disabled-text);
+  border-color: var(--border-disabled);
+  cursor: not-allowed;
+}
+
+.manual-hint {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+.workflow-step {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  padding: 14px 16px;
+  margin: 8px 0 24px 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13.5px;
+  line-height: 22px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.workflow-step code { color: var(--text); }
+
+.artefact {
+  padding: 48px 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+  border-top: 2px solid var(--border-strong);
+}
+
+.terminal-capture {
+  margin: 0 0 16px 0;
+  padding: 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13.5px;
+  line-height: 22px;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre;
+  display: block;
+  width: 100%;
+}
+
+figcaption {
+  font-size: 12.5px;
+  line-height: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 24px 0;
+}
+
+.evidence,
+.pipeline,
+.metrics,
+.closing {
+  padding: 48px 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+h2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  margin: 0 0 16px 0;
+}
+
+.section-note {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+  margin: 0 0 24px 0;
+  max-width: 68ch;
+}
+
+.evidence-block {
+  margin-bottom: 32px;
+  background: var(--surface-ledger);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 16px;
+}
+
+.evidence-block h3 {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13.5px;
+  line-height: 22px;
+}
+
+.ledger th {
+  text-align: left;
+  border-bottom: 2px solid var(--border-strong);
+  padding: 8px 8px 8px 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ledger td {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 8px 8px 0;
+  vertical-align: top;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.chip.pass { background: rgba(19, 115, 51, 0.10); color: var(--status-pass); border: 1px solid var(--status-pass); }
+.chip.fail { background: rgba(179, 38, 30, 0.10); color: var(--status-fail); border: 1px solid var(--status-fail); }
+
+.outcome {
+  font-size: 14px;
+  line-height: 22px;
+  margin: 8px 0 0 0;
+}
+
+.outcome .verdict-line {
+  font-weight: 700;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.stage-label {
+  width: 140px;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stages code {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13.5px;
+  line-height: 22px;
+  color: var(--text);
+}
+
+.closing p {
+  font-size: 16px;
+  line-height: 26px;
+  margin: 0 0 12px 0;
+  max-width: 68ch;
+}
+
+.closing .workflow-step { margin-bottom: 12px; }
+
+@media (min-width: 641px) {
+  .nav { display: flex; }
+  .nav-toggle { display: none; }
+  .menu-panel { display: none; }
+  .opening { padding-left: 32px; padding-right: 32px; }
+  .evidence,
+  .pipeline,
+  .metrics,
+  .closing { padding-left: 32px; padding-right: 32px; }
+}
+
+@media (min-width: 1025px) {
+  .opening { padding-left: 48px; padding-right: 48px; }
+  .evidence,
+  .pipeline,
+  .metrics,
+  .closing { padding-left: 48px; padding-right: 48px; }
+}

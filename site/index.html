@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gesso: a host made ready for virtax, proved</title>
+  <meta name="description" content="Gesso preflights the host, fixes what is fixable, installs virtax, boots a machine, serves a page and gives a verdict.">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="#top" aria-label="Gesso home">
+      <svg class="mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="2" fill="currentColor"/>
+        <rect x="3" y="11" width="18" height="2" fill="currentColor"/>
+        <path d="M9 17h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M12 14l4 3-4 3z" fill="currentColor"/>
+      </svg>
+      Gesso
+    </a>
+    <nav class="nav" aria-label="Page">
+      <a href="#evidence">Evidence</a>
+      <a href="#pipeline">How it works</a>
+      <a href="#metrics">Metrics</a>
+      <a href="#closing">Closing</a>
+    </nav>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu-panel">Menu</button>
+  </header>
+  <div class="menu-panel" id="menu-panel" hidden>
+    <a href="#evidence">Evidence</a>
+    <a href="#pipeline">How it works</a>
+    <a href="#metrics">Metrics</a>
+    <a href="#closing">Closing</a>
+  </div>
+
+  <main id="top">
+    <section class="opening">
+      <h1>Gesso</h1>
+      <p class="identity">The preparatory layer that makes an unprepared host ready to carry virtax, and proves it.</p>
+      <p class="lede">One action: preflight the host, fix what is fixable, install virtax, boot a machine, serve a page and give a verdict. No silent failure. No fake success.</p>
+      <div class="copy-row">
+        <button class="copy" data-copy-target="#step">Copy the CI step</button>
+        <span class="manual-hint">Prefer manual? Select the code block below and copy.</span>
+      </div>
+      <pre class="workflow-step" id="step"><code>      - uses: dr4ken-soul/gesso@main
+        with:
+          mode: ci</code></pre>
+      <p><a href="#server">Run it on your host</a> instead.</p>
+    </section>
+
+    <section class="artefact">
+      <figure>
+        <pre class="terminal-capture" aria-label="Terminal report showing GESSO VERDICT READY"><code>GESSO VERDICT: MEASURING
+
+  [preflight]
+  Operating system              linux (ubuntu 26.04)     Linux                                    [ok] PASS
+  Architecture                  x86_64                   x86-64                                   [ok] PASS
+  Kernel                        7.0.0-1024-azure         6.17 or later                             [ok] PASS
+  RAM                           15.0 GiB                 At least 2 GiB. WARN below 4 GiB         [ok] PASS
+  Disk free                     116.0 GiB free, pool 8    Free space at least pool plus 24 GiB      [ok] PASS
+
+  [install]
+  pool 8 GiB (pool formula)
+
+  [prove]
+  machine gesso-web running
+  read-back machine address: answered
+  read-back machine origin public port: answered
+
+  GESSO VERDICT: READY exit 0</code></pre>
+        <figcaption>Terminal artefact. Sample run output until a real capture exists.</figcaption>
+      </figure>
+    </section>
+
+    <section class="evidence" id="evidence">
+      <h2>Evidence</h2>
+      <p class="section-note">Three anchored blocks: a passing run, a failing run and a diagnosis.</p>
+
+      <article class="evidence-block">
+        <h3>Passing run</h3>
+        <table class="ledger">
+          <thead><tr><th>Check</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Operating system</td><td>linux (ubuntu 26.04)</td><td>Linux</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Kernel</td><td>7.0.0-1024-azure</td><td>6.17 or later</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>KVM access</td><td>read and write</td><td>The run user can read and write /dev/kvm</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Disk free</td><td>116.0 GiB free, pool 8</td><td>Free space at least pool plus 24 GiB</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+          </tbody>
+        </table>
+        <p class="outcome">Both read-backs answered. <span class="verdict-line">GESSO VERDICT: READY exit 0</span></p>
+      </article>
+
+      <article class="evidence-block">
+        <h3>Failing run</h3>
+        <table class="ledger">
+          <thead><tr><th>Check</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>KVM device</td><td>missing</td><td>/dev/kvm exists</td><td><span class="chip fail">[x] FAIL</span></td></tr>
+          </tbody>
+        </table>
+        <p class="outcome">Verdict is a run outcome only. FAIL is a check status and never a verdict. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
+      </article>
+
+      <article class="evidence-block">
+        <h3>Diagnosis</h3>
+        <table class="ledger diagnosis-table">
+          <tbody>
+            <tr><td>Fault</td><td>KVM device missing</td></tr>
+            <tr><td>Next action</td><td>Enable virtualisation in firmware or the hypervisor, load the KVM module, then rerun.</td></tr>
+            <tr><td>Report-only fix</td><td>Enable virtualisation, then sudo modprobe kvm_intel or sudo modprobe kvm_amd</td></tr>
+          </tbody>
+        </table>
+        <p class="outcome">Gesso names the exact fault and the next action. No silent failure. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
+      </article>
+    </section>
+
+    <section class="pipeline" id="pipeline">
+      <h2>How it works</h2>
+      <ol class="stages">
+        <li><span class="stage-label">Preflight</span><code>measure the host</code></li>
+        <li><span class="stage-label">Fix</span><code>fix what is fixable</code></li>
+        <li><span class="stage-label">Install</span><code>install virtax</code></li>
+        <li><span class="stage-label">Prove</span><code>boot a machine and serve a page</code></li>
+      </ol>
+    </section>
+
+    <section class="metrics" id="metrics">
+      <h2>Metrics</h2>
+      <table class="ledger">
+        <tbody>
+          <tr><td>Host memory at proof</td><td>15 GiB</td></tr>
+          <tr><td>Pool allocated</td><td>8 GiB</td></tr>
+          <tr><td>Disk free after cleanup</td><td>116 GiB</td></tr>
+          <tr><td>Precursor push-to-booted-machine cycle</td><td>4 to 5 minutes</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="closing" id="closing">
+      <h2 id="server">Run it on your host</h2>
+      <p>Default run: preflight and report-only fixes, nothing changed. Prove on your host with <code>--apply</code>.</p>
+      <pre class="workflow-step"><code>      npx gesso</code></pre>
+      <p>Built during the hackathon for virtax. Licence MIT, ownership Paul.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+name: Gesso CI
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "ci or real-host"
+        required: false
+        default: "ci"
+      apply:
+        description: "apply on real host"
+        required: false
+        default: "false"
+      pool-size-gib:
+        description: "explicit pool size GiB"
+        required: false
+        default: "0"
+      workload-image:
+        description: "workload image name"
+        required: false
+        default: ""
+      json-report:
+        description: "path to JSON report"
+        required: false
+        default: "gesso-report.json"
+      bundle:
+        description: "path to bundle"
+        required: false
+        default: "gesso-bundle.tar.gz"
+      explain:
+        description: "enable explain"
+        required: false
+        default: "true"
+      timeout-seconds:
+        description: "run bound seconds"
+        required: false
+        default: "600"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  gesso:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: /bin/bash {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run Gesso
+        id: gesso
+        uses: ./
+        with:
+          mode: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'ci' }}
+          apply: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || 'false' }}
+          pool-size-gib: ${{ github.event_name == 'workflow_dispatch' && inputs.pool-size-gib || '0' }}
+          workload-image: ${{ github.event_name == 'workflow_dispatch' && inputs.workload-image || '' }}
+          json-report: ${{ github.event_name == 'workflow_dispatch' && inputs.json-report || 'gesso-report.json' }}
+          bundle: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle || 'gesso-bundle.tar.gz' }}
+          explain: ${{ github.event_name == 'workflow_dispatch' && inputs.explain || 'true' }}
+          timeout-seconds: ${{ github.event_name == 'workflow_dispatch' && inputs.timeout-seconds || '600' }}
+
+      - name: Report verdict outside collapsed log groups
+        if: always()
+        run: |
+          echo "=== GESSO VERDICT ${{ steps.gesso.outputs.verdict }} exit ${{ steps.gesso.outputs.exit-code }} ==="
+
+      - name: Upload report and bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gesso-report
+          path: |
+            ${{ steps.gesso.outputs.json-report }}
+            ${{ steps.gesso.outputs.bundle }}
+          if-no-files-found: ignore

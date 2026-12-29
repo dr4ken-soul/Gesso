@@ -1,0 +1,132 @@
+name: Gesso
+description: "The preparatory layer that makes an unprepared host ready to carry virtax, and proves it."
+author: "Paul"
+
+inputs:
+  mode:
+    description: "auto, ci or real-host. In CI the fixes run automatically in predeclared steps."
+    required: false
+    default: "auto"
+  apply:
+    description: "On a real host, apply install and proof after every blocking check passes. Default is report-only."
+    required: false
+    default: "false"
+  pool-size-gib:
+    description: "Explicit worker pool size in GiB, an integer of 2 or more. 0 lets Gesso derive it from free disk."
+    required: false
+    default: "0"
+  workload-image:
+    description: "A workload image to prove with. Empty uses the default busybox proof image."
+    required: false
+    default: ""
+  json-report:
+    description: "Path of the JSON report. Written on every measuring run."
+    required: false
+    default: "gesso-report.json"
+  bundle:
+    description: "Path of the sanitised log bundle. Written on every measuring run."
+    required: false
+    default: "gesso-bundle.tar.gz"
+  explain:
+    description: "Ask a localhost model to explain a diagnosis. false passes --no-explain."
+    required: false
+    default: "true"
+  timeout-seconds:
+    description: "Overall run bound in seconds."
+    required: false
+    default: "600"
+
+outputs:
+  verdict:
+    description: "The closing verdict word, for example READY or NOT READY. Empty on a usage error."
+    value: ${{ steps.gesso.outputs.verdict }}
+  exit-code:
+    description: "The exit status of the run, for example 0, 1, 2, 3 or 64."
+    value: ${{ steps.gesso.outputs.exit-code }}
+  json-report:
+    description: "Path of the JSON report produced on the run."
+    value: ${{ steps.gesso.outputs.json-report }}
+  bundle:
+    description: "Path of the sanitised log bundle produced on the run."
+    value: ${{ steps.gesso.outputs.bundle }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+
+    - name: Install dependencies and build
+      shell: bash
+      run: |
+        npm ci
+        npm run build
+
+    - id: gesso
+      name: Run Gesso
+      shell: bash
+      env:
+        GESSO_INPUT_MODE: ${{ inputs.mode }}
+        GESSO_INPUT_APPLY: ${{ inputs.apply }}
+        GESSO_INPUT_POOL_SIZE_GIB: ${{ inputs.pool-size-gib }}
+        GESSO_INPUT_WORKLOAD_IMAGE: ${{ inputs.workload-image }}
+        GESSO_INPUT_JSON_REPORT: ${{ inputs.json-report }}
+        GESSO_INPUT_BUNDLE: ${{ inputs.bundle }}
+        GESSO_INPUT_EXPLAIN: ${{ inputs.explain }}
+        GESSO_INPUT_TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+      run: |
+        set -uo pipefail
+        mode="$GESSO_INPUT_MODE"
+        case "$mode" in
+          auto|ci|real-host) ;;
+          *)
+            echo "::error::invalid mode input: $mode"
+            echo "verdict=" >> "$GITHUB_OUTPUT"
+            echo "exit-code=64" >> "$GITHUB_OUTPUT"
+            echo "json-report=" >> "$GITHUB_OUTPUT"
+            echo "bundle=" >> "$GITHUB_OUTPUT"
+            exit 64
+            ;;
+        esac
+        export GESSO_MODE="$mode"
+        flags=(--json-report "$GESSO_INPUT_JSON_REPORT" --bundle "$GESSO_INPUT_BUNDLE" --timeout-seconds "$GESSO_INPUT_TIMEOUT_SECONDS")
+        case "$GESSO_INPUT_APPLY" in
+          true) flags+=(--apply) ;;
+          false|"") ;;
+          *)
+            echo "::error::invalid apply input: $GESSO_INPUT_APPLY"
+            echo "verdict=" >> "$GITHUB_OUTPUT"
+            echo "exit-code=64" >> "$GITHUB_OUTPUT"
+            echo "json-report=" >> "$GITHUB_OUTPUT"
+            echo "bundle=" >> "$GITHUB_OUTPUT"
+            exit 64
+            ;;
+        esac
+        if [ -n "$GESSO_INPUT_WORKLOAD_IMAGE" ]; then flags+=(--workload-image "$GESSO_INPUT_WORKLOAD_IMAGE"); fi
+        if [ "$GESSO_INPUT_POOL_SIZE_GIB" != "0" ] && [ -n "$GESSO_INPUT_POOL_SIZE_GIB" ]; then flags+=(--pool-size-gib "$GESSO_INPUT_POOL_SIZE_GIB"); fi
+        if [ "$GESSO_INPUT_EXPLAIN" = "false" ]; then flags+=(--no-explain); fi
+        set +e
+        node dist/cli.js "${flags[@]}"
+        code=$?
+        set -e
+        verdict=""
+        if [ -f "$GESSO_INPUT_JSON_REPORT" ]; then
+          verdict=$(node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(r&&r.verdict)process.stdout.write(String(r.verdict));' "$GESSO_INPUT_JSON_REPORT" 2>/dev/null || true)
+        fi
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$GESSO_INPUT_JSON_REPORT" ]; then echo "json-report=$GESSO_INPUT_JSON_REPORT" >> "$GITHUB_OUTPUT"; else echo "json-report=" >> "$GITHUB_OUTPUT"; fi
+        if [ -f "$GESSO_INPUT_BUNDLE" ]; then echo "bundle=$GESSO_INPUT_BUNDLE" >> "$GITHUB_OUTPUT"; else echo "bundle=" >> "$GITHUB_OUTPUT"; fi
+        exit "$code"
+
+    - name: Upload report and bundle
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: gesso-report
+        path: |
+          ${{ inputs.json-report }}
+          ${{ inputs.bundle }}
+        if-no-files-found: ignore
