@@ -5,15 +5,18 @@
   "description": "The preparatory layer that makes an unprepared host ready to carry virtax, and proves it.",
   "type": "module",
   "license": "MIT",
-  "bin": { "gesso": "dist/cli.js" },
+  "bin": {
+    "gesso": "dist/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
-    "citty": "0.2.2",
     "tar": "8.2.3",
     "virtax": "0.1.25",
     "zod": "4.6.7"
