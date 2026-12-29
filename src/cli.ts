@@ -11,6 +11,7 @@ import { install as installer } from "./install.js";
 import { ProofRunner } from "./proof.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 import type {
   CheckResult,
   DiagnosisRecord,
@@ -44,6 +45,13 @@ const VALUE_FLAGS = new Set([
   "--pool-size-gib",
   "--timeout-seconds",
 ]);
+
+/** The predeclared CI-only fixes. They run on the ephemeral runner and never on a real host. */
+export const CI_FIX_COMMANDS: Record<string, string> = {
+  "kvm-access": "sudo -n chmod a+rw /dev/kvm",
+  disk: "sudo -n apt-get clean && sudo -n rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost && sudo -n apt-get autoremove -y >/dev/null 2>&1 || true",
+  tools: "sudo -n apt-get update && sudo -n apt-get install -y curl tar openssh-client",
+};
 
 export interface ParsedCli {
   apply: boolean;
@@ -358,10 +366,29 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
     const failing = blockingFails();
     for (const c of failing) {
       if (mode === "ci" && c.fixAuthority === "ci-automatic") {
-        // CI automatic fix is predeclared; host change happens only in ephemeral CI.
+        // CI automatic fixes run here, on the ephemeral runner only.
         const before = c.measured;
-        const action = c.reportOnlyCommand ?? `apply declared fix for ${c.id}`;
-        fixes.push({ checkId: c.id, before, action, authority: "ci-automatic", outcome: "applied" });
+        const command = CI_FIX_COMMANDS[c.id];
+        let outcome: "applied" | "failed" = "failed";
+        if (command) {
+          try {
+            execFileSync("bash", ["-lc", command], {
+              encoding: "utf8",
+              stdio: ["ignore", "pipe", "pipe"],
+              timeout: 300_000,
+            });
+            outcome = "applied";
+          } catch {
+            outcome = "failed";
+          }
+        }
+        fixes.push({
+          checkId: c.id,
+          before,
+          action: command ?? `apply declared fix for ${c.id}`,
+          authority: "ci-automatic",
+          outcome,
+        });
       } else {
         const command = c.reportOnlyCommand ?? c.nextAction ?? "no command";
         fixes.push({ checkId: c.id, before: c.measured, action: command, authority: "report-only", outcome: "printed" });
