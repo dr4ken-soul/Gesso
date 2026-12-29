@@ -283,7 +283,10 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
     }
   };
 
+  let boundHandle: unknown = undefined;
+
   const finish = async (v: Verdict, d?: DiagnosisRecord): Promise<number> => {
+    if (boundHandle !== undefined) clearTimeout(boundHandle as number);
     verdict = v;
     exitStatus = exitCodeFor(v);
     diagnosis = d ?? diagnosis;
@@ -306,6 +309,20 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
     for (const line of renderReport(rec, { color, columns, log: out })) out(line);
     return exitStatus;
   };
+
+  // Interruption, cancellation and the overall bound close as INCOMPLETE, exit 2,
+  // naming the stage reached. Nothing else is claimed.
+  const stop = (reason: string) => {
+    void finish("INCOMPLETE", {
+      fault: reason,
+      evidence: [`stage reached: ${stage}`],
+      nextAction: "rerun after the interruption; the stage reached is named above",
+    }).then((code) => process.exit(code));
+  };
+  const onSignal = () => stop("Run interrupted");
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
+  boundHandle = setTimeout(() => stop(`Run exceeded ${parsed.timeoutSeconds} seconds`), parsed.timeoutSeconds * 1000);
 
   // ---- measure ----
   const freeGiB = probe.freeDiskBytes() / (1024 * 1024 * 1024);
