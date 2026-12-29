@@ -3,23 +3,44 @@
 (function () {
   const toggle = document.querySelector(".nav-toggle");
   const panel = document.getElementById("menu-panel");
+  const close = document.querySelector(".menu-close");
   const copy = document.querySelector(".copy");
   const target = document.getElementById("step");
 
   if (toggle && panel) {
+    const firstLink = () => panel.querySelector("a");
+
+    const open = () => {
+      panel.removeAttribute("hidden");
+      toggle.setAttribute("aria-expanded", "true");
+      const link = firstLink();
+      if (link) link.focus();
+    };
+
+    const shut = (returnFocus) => {
+      panel.setAttribute("hidden", "");
+      toggle.setAttribute("aria-expanded", "false");
+      if (returnFocus) toggle.focus();
+    };
+
     toggle.addEventListener("click", () => {
-      const open = panel.hasAttribute("hidden");
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) {
-        panel.removeAttribute("hidden");
-      } else {
-        panel.setAttribute("hidden", "");
+      if (panel.hasAttribute("hidden")) open();
+      else shut(true);
+    });
+
+    if (close) {
+      close.addEventListener("click", () => shut(true));
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !panel.hasAttribute("hidden")) {
+        shut(true);
       }
     });
+
     document.addEventListener("click", (e) => {
       if (!panel.hasAttribute("hidden") && !panel.contains(e.target) && !toggle.contains(e.target)) {
-        panel.setAttribute("hidden", "");
-        toggle.setAttribute("aria-expanded", "false");
+        shut(false);
       }
     });
   }

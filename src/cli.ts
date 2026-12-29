@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { parseArgs } from "citty";
 import { buildCatalogue, poolFormula, runChecks } from "./checks/catalogue.js";
 import { systemProbe } from "./probe/system.js";
 import { exitCodeFor, EXIT_USAGE } from "./exit-codes.js";
@@ -8,6 +7,10 @@ import { writeJsonReport } from "./json-report.js";
 import { writeBundle } from "./bundle.js";
 import { diagnose, verdictForChecks } from "./diagnosis.js";
 import { explain as modelExplain } from "./model.js";
+import { install as installer } from "./install.js";
+import { ProofRunner } from "./proof.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   CheckResult,
   DiagnosisRecord,
@@ -51,6 +54,7 @@ export interface ParsedCli {
   poolExplicit: boolean;
   noExplain: boolean;
   timeoutSeconds: number;
+  timeoutExplicit: boolean;
 }
 
 export class UsageError extends Error {}
@@ -108,6 +112,7 @@ export function parseArgv(argv: string[]): ParsedCli {
 
   const timeoutRaw = flags["--timeout-seconds"];
   let timeoutSeconds = 600;
+  let timeoutExplicit = false;
   if (timeoutRaw !== undefined) {
     if (typeof timeoutRaw !== "string" || !/^-?\d+(\.\d+)?$/.test(timeoutRaw.trim())) {
       throw new UsageError(`--timeout-seconds must be a positive number; got "${String(timeoutRaw)}"`);
@@ -117,6 +122,7 @@ export function parseArgv(argv: string[]): ParsedCli {
       throw new UsageError(`--timeout-seconds must be a positive number; got "${String(timeoutRaw)}"`);
     }
     timeoutSeconds = n;
+    timeoutExplicit = true;
   }
 
   return {
@@ -128,6 +134,7 @@ export function parseArgv(argv: string[]): ParsedCli {
     poolExplicit,
     noExplain: Boolean(flags["--no-explain"]),
     timeoutSeconds,
+    timeoutExplicit,
   };
 }
 
@@ -182,6 +189,18 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
   }
 
   const env = runtime?.env ?? process.env;
+  if (!parsed.timeoutExplicit) {
+    const fromEnv = env.GESSO_TIMEOUT_SECONDS;
+    if (fromEnv !== undefined && fromEnv.trim() !== "") {
+      const n = Number(fromEnv);
+      if (Number.isFinite(n) && n > 0) parsed.timeoutSeconds = n;
+      else {
+        out(`GESSO_TIMEOUT_SECONDS must be a positive number; got "${fromEnv}"`);
+        out(USAGE);
+        return EXIT_USAGE;
+      }
+    }
+  }
   let mode: Mode;
   let modeResolved: string;
   try {
@@ -269,6 +288,17 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
     exitStatus = exitCodeFor(v);
     diagnosis = d ?? diagnosis;
     stage = "closing verdict";
+    if (diagnosis && explainEnabled) {
+      const text = await modelExplain(
+        {
+          fault: diagnosis.fault,
+          evidence: diagnosis.evidence,
+          nextAction: diagnosis.nextAction,
+        },
+        { enabled: true },
+      );
+      if (text !== undefined) diagnosis.explanation = text;
+    }
     await writeFiles(true);
     const rec = build();
     const color = Boolean(process.stdout.isTTY) && env.NO_COLOR === undefined && env.TERM !== "dumb";
@@ -366,40 +396,106 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
 
   // CI or --apply: install if needed, then prove
   stage = "install";
+  const clusterDir = ".";
+  const eth = probe.ethernetAddress();
+  const poolHow = parsed.poolExplicit ? "explicit --pool-size-gib" : "automatic from free disk";
+
   if (healthyExisting) {
     install = {
       ...install,
+      poolGib,
+      poolHow,
       healthy: true,
       existingInstall: true,
       stages: ["existing install proved healthy by re-measurement", "install skipped; existing install left untouched"],
     };
     out("[install] existing healthy install left untouched; proof will be rerun");
   } else {
-    install = { ...install, stages: ["install requested", "install failed: no virtax installer available in this environment"], healthy: false, existingInstall: false };
-    return finish("NOT READY", {
-      fault: "virtax install failed",
-      evidence: ["installer not available"],
-      nextAction: "read the install stage output in the bundle, correct the reported cause, then rerun",
+    if (!eth || eth.address === "") {
+      return finish("NOT READY", {
+        fault: "Ethernet address missing",
+        evidence: ["no Ethernet interface carrying an address"],
+        nextAction: "Configure the Ethernet interface and address, then rerun.",
+      });
+    }
+    const releaseUrl = installer.releaseUrl(env);
+    install = {
+      ...install,
+      poolGib,
+      poolHow,
+      healthy: false,
+      existingInstall: false,
+      stages: [
+        `release ${releaseUrl}`,
+        "install requested",
+      ],
+    };
+    await writeFiles(false);
+    const user = (env.USER ?? env.LOGNAME ?? "root").trim();
+    const res = installer.installSingleNodeFull(clusterDir, {
+      address: eth.address,
+      card: eth.name,
+      user,
+      poolGib,
+      releaseUrl,
+      timeoutSeconds: 600,
+      log: out,
     });
+    if (!res.ok) {
+      install.stages.push(`install stage ${res.stage ?? "unknown"} failed: ${res.error ?? "unknown error"}`);
+      return finish("NOT READY", {
+        fault: "virtax install failed",
+        evidence: [`stage ${res.stage ?? "unknown"}`, res.error ?? "no detail"],
+        nextAction: "read the install stage output in the bundle, correct the reported cause, then rerun",
+      });
+    }
+    install = {
+      ...install,
+      healthy: true,
+      stages: [
+        ...install.stages,
+        "installer downloaded and checksum verified",
+        "cluster.toml written and dry run passed",
+        "virtax installed",
+        res.health?.detail ?? "worker health answered",
+      ],
+    };
   }
   await writeFiles(false);
 
   stage = "prove";
-  if (!runtime?.cluster) {
-    const rec = build();
-    rec.stage = "prove";
-    await writeFiles(false);
-    return finish("PARTIAL", {
-      fault: "Machine proof incomplete",
-      evidence: ["proof could not run in this environment"],
-      nextAction: "rerun with a healthy virtax cluster and a fresh machine",
+  let proveResult: ProofRecord;
+  if (runtime?.cluster) {
+    proveResult = await runtime.cluster.prove({ image, timeoutSeconds: 120, log: out });
+  } else {
+    let apiKey = "";
+    try {
+      apiKey = readFileSync(join(clusterDir, ".virtax-state", "api-key"), "utf8").trim();
+    } catch {
+      return finish("PARTIAL", {
+        fault: "Machine proof incomplete",
+        evidence: ["operator API key missing from .virtax-state"],
+        nextAction: "rerun on a host with a healthy virtax install",
+      });
+    }
+    const api = eth?.address ?? "";
+    if (api === "") {
+      return finish("PARTIAL", {
+        fault: "Machine proof incomplete",
+        evidence: ["no host address to reach the control API"],
+        nextAction: "configure the Ethernet address, then rerun",
+      });
+    }
+    const runner = new ProofRunner({
+      api,
+      apiKey,
+      image,
+      timeoutSeconds: 120,
+      log: out,
     });
+    proveResult = await runner.prove();
   }
-  proof = await runtime.cluster.prove({
-    image,
-    timeoutSeconds: 120,
-    log: out,
-  });
+  proof = proveResult;
   const bothOk = Boolean(proof.machineAddressReadBack) && Boolean(proof.machineOriginReadBack);
   await writeFiles(false);
   if (bothOk) {

@@ -11,18 +11,6 @@ One action: preflight the host, fix what is fixable, install virtax, boot a mach
 - A JSON report (default `gesso-report.json`) and a sanitised log bundle (default `gesso-bundle.tar.gz`) are always produced on a measuring run.
 - Two proof read-backs are required for READY: the machine answers by its machine address, and machine-origin traffic answers on the allocated public port. One path alone is PARTIAL, never READY.
 
-## Run it in CI
-
-```yaml
-steps:
-  - uses: actions/checkout@v4
-  - uses: dr4ken-soul/gesso@main
-    with:
-      mode: ci
-```
-
-In ephemeral CI the fixes run automatically in the predeclared workflow steps, including automatic disk cleanup on the runner.
-
 ## Run it on your host
 
 The default command runs preflight and prints the fixes it would apply, and changes nothing on the host:
@@ -37,6 +25,20 @@ The same command with `--apply` installs virtax and proves the machine, once eve
 npx gesso --apply
 ```
 
+Gesso never deletes anything on a real host. Disk cleanup is CI only.
+
+## Run it in CI
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+  - uses: dr4ken-soul/gesso@main
+    with:
+      mode: ci
+```
+
+In ephemeral CI the fixes run automatically in the predeclared workflow steps, including automatic disk cleanup on the runner.
+
 ## CLI flags
 
 | Flag | Type | Default | Meaning |
@@ -50,6 +52,20 @@ npx gesso --apply
 | `--timeout-seconds` | number | 600 | Overall run bound in seconds. |
 
 Mode reaches the CLI only through the internal `GESSO_MODE` variable set by the action. A direct CLI run detects mode automatically from the environment, so `GESSO_MODE` is an internal implementation detail and is not documented as a user setting beyond this note.
+
+## Environment
+
+All three variables are optional. Gesso works with none of them set.
+
+| Variable | Purpose | Default when blank |
+|---|---|---|
+| `VIRTAX_RELEASE_URL` | Base URL the installer and `SHA256SUMS` are fetched from. | `https://storage.googleapis.com/virtax-releases/latest` |
+| `GESSO_MODEL_URL` | Local model endpoint for the optional diagnosis explanation. | `http://127.0.0.1:11434/api/generate` |
+| `GESSO_TIMEOUT_SECONDS` | Overall run bound in seconds. | `600` |
+
+The default release URL is the bucket the virtax installer script itself downloads from. Set `VIRTAX_RELEASE_URL` only when you host the same two files (`virtax-install-linux-x86_64` and `SHA256SUMS`) somewhere else, for example an internal mirror. The value is the folder that holds both files, with no trailing slash.
+
+Contrast pairs for both themes, including hover, disabled and focus tokens, are listed in [docs/CONTRAST.md](docs/CONTRAST.md).
 
 ## Action inputs and outputs
 

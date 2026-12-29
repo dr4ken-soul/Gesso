@@ -15,6 +15,9 @@
   --status-fail: #B3261E;
   --status-warn: #8A5A00;
   --status-info: #3D5A99;
+  --border-disabled: #C9C9C0;
+  --action-disabled-bg: #E6E6DF;
+  --action-disabled-text: #55554D;
   --radius-s: 4px;
   --radius-m: 8px;
   --radius-l: 12px;
@@ -137,7 +140,31 @@ body {
   border-bottom: 1px solid var(--border);
   gap: 10px;
   flex-direction: column;
+  animation: gesso-panel-in 120ms ease-out;
 }
+
+.menu-panel:not([hidden]) { display: flex; }
+
+@keyframes gesso-panel-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.menu-close {
+  align-self: flex-start;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  color: var(--text);
+  font-size: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.menu-close:hover { background: var(--surface-hover); }
 
 .menu-panel a {
   color: var(--text);
@@ -400,7 +427,8 @@ h2 {
 @media (min-width: 641px) {
   .nav { display: flex; }
   .nav-toggle { display: none; }
-  .menu-panel { display: none; }
+  .menu-panel,
+  .menu-panel:not([hidden]) { display: none; }
   .opening { padding-left: 32px; padding-right: 32px; }
   .evidence,
   .pipeline,
@@ -414,4 +442,27 @@ h2 {
   .pipeline,
   .metrics,
   .closing { padding-left: 48px; padding-right: 48px; }
+}
+
+/* Keyboard focus is always visible on every interactive element. */
+a:focus-visible,
+button:focus-visible,
+.nav-toggle:focus-visible,
+.menu-close:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Motion: the only animation is the menu panel opening (120ms ease-out,
+   opacity 0 to 1, translateY -4px to 0). Reduced motion removes it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .menu-panel { animation: none; transform: none; opacity: 1; }
 }
