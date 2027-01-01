@@ -126,12 +126,12 @@ export const install = {
     } catch (error) {
       return { ok: false, error: `cluster.toml unreadable: ${(error as Error).message}` };
     }
-    text = text.replace(/(^[ \t]*ssh[ \t]*=)"[^"]*"/m, `$1"${options.user}@${options.address}"`);
-    text = text.replace(/(^[ \t]*at[ \t]*=)"[^"]*"/m, `$1"${options.address}"`);
-    text = text.replace(/(^[ \t]*blocks[ \t]*=)[^\n]*/gm, `$1["${options.address}/32"]`);
-    text = text.replace(/(^[ \t]*addresses[ \t]*=)[^\n]*/m, `$1["${options.address}"]`);
-    text = text.replace(/(^[ \t]*outside[ \t]*=)"[^"]*"/m, `$1"${options.card}"`);
-    text = text.replace(/(^[ \t]*size[ \t]*=)"[^"]*"/m, `$1"${options.poolGib}GiB"`);
+    text = text.replace(/(^[ \t]*ssh[ \t]*=[ \t]*)"[^"]*"/m, `$1"${options.user}@${options.address}"`);
+    text = text.replace(/(^[ \t]*at[ \t]*=[ \t]*)"[^"]*"/m, `$1"${options.address}"`);
+    text = text.replace(/(^[ \t]*blocks[ \t]*=[ \t]*)[^\n]*/gm, `$1["${options.address}/32"]`);
+    text = text.replace(/(^[ \t]*addresses[ \t]*=[ \t]*)[^\n]*/m, `$1["${options.address}"]`);
+    text = text.replace(/(^[ \t]*outside[ \t]*=[ \t]*)"[^"]*"/m, `$1"${options.card}"`);
+    text = text.replace(/(^[ \t]*size[ \t]*=[ \t]*)"[^"]*"/m, `$1"${options.poolGib}GiB"`);
     try {
       writeFileSync(path, text, "utf8");
     } catch (error) {
