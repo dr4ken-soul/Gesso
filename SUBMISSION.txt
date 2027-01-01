@@ -1,0 +1,63 @@
+Gesso Submission
+
+Project: Gesso
+Repository: https://github.com/dr4ken-soul/Gesso
+Live proof page: https://gesso-chi.vercel.app
+Deadline: 23:59 Lagos, 2 January 2027
+
+Gesso is the preparatory and proving layer for the virtax single node installer. It preflights the host, fixes what is fixable, installs virtax, boots a machine, serves a page and returns a verdict. No silent failure. No fake success.
+
+What it does:
+- Measures 15 host facts: OS, architecture, distribution, kernel, glibc, systemd, KVM present and accessible, sudo, RAM, disk free, ethernet address, HTTPS release reachability, required tools, and existing install state.
+- Fixes what is fixable in CI mode (runner cleanup, installer path resolution, cluster.toml adaptation) and reports-only fixes on a real host.
+- Installs virtax single node, boots a busybox machine, serves a page, and proves two read-backs: machine address and origin public port.
+- Returns a verdict with a matching exit code: READY (0), READY WITH WARNINGS (0), ALREADY READY (0), NOT READY (1), UNSUPPORTED HOST (1), INCOMPLETE (2), PARTIAL (3).
+
+Evidence from real GitHub Actions runs:
+
+Run 53192528813 (the green run that fixes the CI reserve and vx install):
+- All 15 preflight checks PASS on ubuntu-26.04
+- Disk check: 39.8 GiB free, pool 8 GiB, reserve 8 GiB
+- Installer binary found via resolve() path, no ENOENT
+- cluster.toml adapted: all 192.0.2.10 example addresses replaced
+- virtax installed, worker serving
+- Machine read-back 1: answered
+- Machine read-back 2: answered
+- GESSO VERDICT: READY exit 0
+- Run link: https://github.com/dr4ken-soul/Gesso/actions/runs/53192528813
+
+Run 53195238786 (the final proof page update run):
+- Same results, READY exit 0
+- Run link: https://github.com/dr4ken-soul/Gesso/actions/runs/53195238786
+
+Root cause fixed in this submission:
+- adaptClusterToml in src/install.ts had regex patterns that did not match the real virtax starter cluster.toml because they were missing [ \t]* after = in each pattern
+- The virtax starter uses ssh = "ubuntu@192.0.2.10" with spaces around =
+- The original patterns (^[ \t]*ssh[ \t]*=)"..." failed because there is a space between = and the opening quote
+- Fixed by adding [ \t]* after = in all six patterns: ssh, at, blocks, addresses, outside, size
+- Regression test test/install.test.mjs proves no 192.0.2.10 remains after adaptation
+
+CI changes:
+- Added comprehensive runner disk cleanup (freed 28 GiB: 13 GiB free became 41 GiB)
+- Added mode-aware pool formula: 8 GiB reserve in CI, 24 GiB on real host
+- Added npm test step to CI (5 tests pass)
+- Added self-SSH setup step (runner proves ssh and sudo before virtax-install up)
+- Removed duplicate artifact upload from action.yml (was causing 409 conflict)
+- Added vx CLI install step (virtax-install up does not install vx; installed from install-vx.sh at bucket root)
+
+Tests: 5/5 pass
+- pool formula clamp (floor(free - reserve) between 2 and 8, reserve 24 real-host and 8 ci)
+- exit map matches the verdict table
+- usage errors exit 64 for bad pool size, bad timeout and unknown flags
+- valid flags parse to the canonical defaults
+- adaptClusterToml replaces all 192.0.2.10 example addresses from the real starter file
+
+Repository status: PUBLIC
+Vercel deployment: https://gesso-chi.vercel.app (200 OK, shows READY capture)
+Final commit: 1d56e8f
+Final green run: 53195238786
+
+Remaining submission steps:
+1. Record demo video (3 minutes or less)
+2. Submit virtax form before 23:59 Lagos on 2 January 2027
+3. Ensure repo is public before submission (done: repo is PUBLIC)
