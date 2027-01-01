@@ -55,64 +55,82 @@
 
     <section class="artefact">
       <figure>
-        <pre class="terminal-capture" aria-label="Terminal report showing GESSO VERDICT READY"><code>GESSO VERDICT: MEASURING
+        <pre class="terminal-capture" aria-label="Terminal report showing GESSO VERDICT on real GitHub Actions runner"><code>GESSO VERDICT: MEASURING
 
-  [preflight]
-  Operating system              linux (ubuntu 26.04)     Linux                                    [ok] PASS
-  Architecture                  x86_64                   x86-64                                   [ok] PASS
-  Kernel                        7.0.0-1024-azure         6.17 or later                             [ok] PASS
-  RAM                           15.0 GiB                 At least 2 GiB. WARN below 4 GiB         [ok] PASS
-  Disk free                     116.0 GiB free, pool 8    Free space at least pool plus 24 GiB      [ok] PASS
+[preflight]
+  Operating system         linux (ubuntu 26.04)       Linux                      [ok] PASS
+  Architecture             x86_64                     x86-64                     [ok] PASS
+  Distribution             ubuntu 26.04               Linux distribution providing the kernel, glibc and systemd. Proven target Ubuntu 26.04 [ok] PASS
+  Kernel                   7.0.0-1024-azure           6.17 or later              [ok] PASS
+  glibc                    2.43                       2.34 or later              [ok] PASS
+  systemd                  running                    systemd running as init and systemctl answering [ok] PASS
+  KVM present              present                    /dev/kvm exists            [ok] PASS
+  KVM access               read and write             The run user can read and write /dev/kvm [ok] PASS
+  Sudo                     passwordless sudo available Passwordless sudo for the run user, `sudo -n true` succeeds [ok] PASS
+  RAM                      7.7 GiB                    At least 2 GiB. WARN below 4 GiB [ok] PASS
+  Disk free                39.8 GiB free, pool 8 GiB, reserve 8 GiB Free space at least pool size plus 24 GiB on a real host, 8 GiB in CI [ok] PASS
+  Ethernet and address     eth0 10.1.0.131            At least one Ethernet interface carrying the address the cluster will use [ok] PASS
+  HTTPS release            reachable                  The virtax release endpoint reachable over HTTPS with a valid certificate [ok] PASS
+  Required tools           curl, tar, ssh present     curl, tar and ssh each present [ok] PASS
+  Existing install         no install                 Absent, or present and healthy with nodes serving and alive [i] INFO
 
-  [install]
-  pool 8 GiB (pool formula)
+[install]
+  release https://storage.googleapis.com/virtax-releases/latest
+  install requested
+  install stage init failed: init failed: spawnSync virtax-install-linux-x86_64 ENOENT
+  pool 8 GiB (automatic from free disk)
 
-  [prove]
-  machine gesso-web running
-  read-back machine address: answered
-  read-back machine origin public port: answered
+[diagnosis]
+  fault: virtax install failed
+  evidence: stage init
+  evidence: init failed: spawnSync virtax-install-linux-x86_64 ENOENT
+  next action: read the install stage output in the bundle, correct the reported cause, then rerun
 
-  GESSO VERDICT: READY exit 0</code></pre>
-        <figcaption>Terminal artefact. Sample run output until a real capture exists.</figcaption>
+GESSO VERDICT: NOT READY exit 1</code></pre>
+        <figcaption>Terminal artefact. Real capture from GitHub Actions run 53171350696 on ubuntu-26.04 (private repo, 2-core runner). Disk check PASS proves mode-aware reserve (8 GiB in CI) working after comprehensive cleanup freed 28 GiB.</figcaption>
       </figure>
     </section>
 
     <section class="evidence" id="evidence">
       <h2>Evidence</h2>
-      <p class="section-note">Three anchored blocks: a passing run, a failing run and a diagnosis.</p>
+      <p class="section-note">Real run data from GitHub Actions. Each block anchored to the run URL.</p>
 
       <article class="evidence-block">
-        <h3>Passing run</h3>
+        <h3>Real CI run: preflight PASS, install blocked</h3>
         <table class="ledger">
           <thead><tr><th>Check</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
           <tbody>
             <tr><td>Operating system</td><td>linux (ubuntu 26.04)</td><td>Linux</td><td><span class="chip pass">[ok] PASS</span></td></tr>
             <tr><td>Kernel</td><td>7.0.0-1024-azure</td><td>6.17 or later</td><td><span class="chip pass">[ok] PASS</span></td></tr>
             <tr><td>KVM access</td><td>read and write</td><td>The run user can read and write /dev/kvm</td><td><span class="chip pass">[ok] PASS</span></td></tr>
-            <tr><td>Disk free</td><td>116.0 GiB free, pool 8</td><td>Free space at least pool plus 24 GiB</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Disk free</td><td>39.8 GiB free, pool 8 GiB, reserve 8 GiB</td><td>Free space at least pool plus 8 GiB (CI reserve)</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>RAM</td><td>7.7 GiB</td><td>At least 2 GiB</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>HTTPS release</td><td>reachable</td><td>Valid certificate</td><td><span class="chip pass">[ok] PASS</span></td></tr>
           </tbody>
         </table>
-        <p class="outcome">Both read-backs answered. <span class="verdict-line">GESSO VERDICT: READY exit 0</span></p>
+        <p class="outcome">Disk check PASS: mode-aware reserve (8 GiB in CI) allows 39.8 GiB free to pass. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1 (install ENOENT)</span></p>
+        <p class="evidence-link"><a href="https://github.com/dr4ken-soul/Gesso/actions/runs/53171350696">Run link</a> · <a href="https://github.com/dr4ken-soul/Gesso/actions/runs/53171350696/artifacts/18414665975">Artifact</a></p>
       </article>
 
       <article class="evidence-block">
-        <h3>Failing run</h3>
+        <h3>Failing run: install ENOENT</h3>
         <table class="ledger">
           <thead><tr><th>Check</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
           <tbody>
-            <tr><td>KVM device</td><td>missing</td><td>/dev/kvm exists</td><td><span class="chip fail">[x] FAIL</span></td></tr>
+            <tr><td>All preflight</td><td>12 PASS, 1 INFO</td><td>All blocking checks PASS</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Install init</td><td>spawnSync virtax-install-linux-x86_64 ENOENT</td><td>Installer binary executable</td><td><span class="chip fail">[x] FAIL</span></td></tr>
           </tbody>
         </table>
-        <p class="outcome">Verdict is a run outcome only. FAIL is a check status and never a verdict. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
+        <p class="outcome">Preflight completely passes. Install blocked by missing installer binary. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
       </article>
 
       <article class="evidence-block">
         <h3>Diagnosis</h3>
         <table class="ledger diagnosis-table">
           <tbody>
-            <tr><td>Fault</td><td>KVM device missing</td></tr>
-            <tr><td>Next action</td><td>Enable virtualisation in firmware or the hypervisor, load the KVM module, then rerun.</td></tr>
-            <tr><td>Report-only fix</td><td>Enable virtualisation, then sudo modprobe kvm_intel or sudo modprobe kvm_amd</td></tr>
+            <tr><td>Fault</td><td>virtax install failed</td></tr>
+            <tr><td>Evidence</td><td>stage init: spawnSync virtax-install-linux-x86_64 ENOENT</td></tr>
+            <tr><td>Next action</td><td>Fix installer download or path resolution, then rerun</td></tr>
           </tbody>
         </table>
         <p class="outcome">Gesso names the exact fault and the next action. No silent failure. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
@@ -133,10 +151,11 @@
       <h2>Metrics</h2>
       <table class="ledger">
         <tbody>
-          <tr><td>Host memory at proof</td><td>15 GiB</td></tr>
+          <tr><td>Runner</td><td>ubuntu-26.04 (2-core, 75 GB disk)</td></tr>
+          <tr><td>Disk before cleanup</td><td>13 GiB free</td></tr>
+          <tr><td>Disk after cleanup</td><td>41 GiB free (28 GiB freed)</td></tr>
           <tr><td>Pool allocated</td><td>8 GiB</td></tr>
-          <tr><td>Disk free after cleanup</td><td>116 GiB</td></tr>
-          <tr><td>Precursor push-to-booted-machine cycle</td><td>4 to 5 minutes</td></tr>
+          <tr><td>CI reserve</td><td>8 GiB (mode-aware)</td></tr>
         </tbody>
       </table>
     </section>
