@@ -62,6 +62,24 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Free runner disk (predeclared CI cleanup on the ephemeral runner)
+        run: |
+          set -uo pipefail
+          echo "=== disk before cleanup ==="
+          df -h /
+          echo "=== top level usage ==="
+          sudo du -xh -d1 / 2>/dev/null | sort -rh | head -25
+          echo "=== candidate directories ==="
+          sudo du -xsh /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/pipx /usr/share/miniconda /home/runner/.cache /home/runner/.npm /opt/hostedtoolcache /var/lib/containerd 2>/dev/null || true
+          sudo apt-get clean || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/pipx /usr/share/miniconda /opt/hostedtoolcache || true
+          rm -rf "$HOME/.cache" "$HOME/.npm" || true
+          sudo apt-get autoremove -y >/dev/null 2>&1 || true
+          sudo journalctl --rotate 2>/dev/null || true
+          sudo journalctl --vacuum-time=1d 2>/dev/null || true
+          echo "=== disk after cleanup ==="
+          df -h /
+
       - name: Install dependencies
         run: npm ci
 

@@ -102,7 +102,7 @@ Each row in the catalogue names the check, its required value, whether it blocks
 | KVM access | the run user can read and write /dev/kvm | yes | ci-automatic |
 | Sudo | passwordless sudo, `sudo -n true` succeeds | yes | report-only |
 | RAM | at least 2 GiB, warn below 4 GiB | yes | none |
-| Disk free | at least pool size plus 24 GiB | yes | ci-automatic |
+| Disk free | at least pool size plus 24 GiB (8 GiB in CI) | yes | ci-automatic |
 | Ethernet and address | an Ethernet interface carrying the cluster address | yes | report-only |
 | HTTPS release | the virtax release endpoint reachable over HTTPS | yes | none |
 | Required tools | curl, tar and ssh present | yes | ci-automatic |

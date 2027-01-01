@@ -20,8 +20,9 @@ export interface CheckDef {
   measure(ctx: CheckContext): { measured: string; status: "PASS" | "FAIL" | "WARN" | "INFO"; diagnosis?: string } | Promise<{ measured: string; status: "PASS" | "FAIL" | "WARN" | "INFO"; diagnosis?: string }>;
 }
 
-export function poolFormula(freeGiB: number): number {
-  return Math.max(2, Math.min(8, Math.floor(freeGiB - 24)));
+export function poolFormula(freeGiB: number, mode?: "ci" | "real-host"): number {
+  const reserve = mode === "ci" ? 8 : 24;
+  return Math.max(2, Math.min(8, Math.floor(freeGiB - reserve)));
 }
 
 export function buildCatalogue(ctx: CheckContext): CheckDef[] {
@@ -176,18 +177,19 @@ export function buildCatalogue(ctx: CheckContext): CheckDef[] {
     {
       id: "disk",
       name: "Disk free",
-      required: "Free space at least pool size plus 24 GiB",
+      required: "Free space at least pool size plus 24 GiB on a real host, 8 GiB in CI",
       blocking: true,
       fixAuthority: "ci-automatic",
       reportOnlyCommand: "Free space yourself or choose a smaller --pool-size-gib, then verify with `df -h .`. Gesso deletes nothing on a real host",
       diagnosis: "Disk below pool plus reserve",
       nextAction: "Free space until the rule passes, then rerun. Gesso deletes nothing on a real host.",
       measure: () => {
-        const pool = ctx.poolSizeGib === 0 ? poolFormula(ctx.freeGiB) : ctx.poolSizeGib;
-        const need = pool + 24;
+        const reserve = ctx.mode === "ci" ? 8 : 24;
+        const pool = ctx.poolGib;
+        const need = pool + reserve;
         const ok = ctx.freeGiB >= need;
         return {
-          measured: `${ctx.freeGiB.toFixed(1)} GiB free, pool ${pool} GiB`,
+          measured: `${ctx.freeGiB.toFixed(1)} GiB free, pool ${pool} GiB, reserve ${reserve} GiB`,
           status: ok ? "PASS" : "FAIL",
           diagnosis: ok ? undefined : "Disk below pool plus reserve",
         };

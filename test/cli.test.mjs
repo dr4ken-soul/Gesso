@@ -4,12 +4,18 @@ import { poolFormula } from "../dist/checks/catalogue.js";
 import { exitCodeFor, EXIT_USAGE } from "../dist/exit-codes.js";
 import { parseArgv, UsageError } from "../dist/cli.js";
 
-test("pool formula clamp floor(free - 24) between 2 and 8", () => {
+test("pool formula clamp floor(free - reserve) between 2 and 8, reserve 24 real-host and 8 ci", () => {
   assert.equal(poolFormula(30), 6);
   assert.equal(poolFormula(26), 2);
   assert.equal(poolFormula(20), 2);
   assert.equal(poolFormula(40), 8);
   assert.equal(poolFormula(100), 8);
+  assert.equal(poolFormula(30, "real-host"), 6);
+  assert.equal(poolFormula(26, "real-host"), 2);
+  assert.equal(poolFormula(100, "real-host"), 8);
+  assert.equal(poolFormula(10, "ci"), 2);
+  assert.equal(poolFormula(15, "ci"), 7);
+  assert.equal(poolFormula(20, "ci"), 8);
 });
 
 test("exit map matches the verdict table", () => {

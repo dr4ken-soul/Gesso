@@ -334,7 +334,7 @@ export async function main(argv: string[], runtime?: Runtime): Promise<number> {
 
   // ---- measure ----
   const freeGiB = probe.freeDiskBytes() / (1024 * 1024 * 1024);
-  const poolGib = parsed.poolExplicit ? parsed.poolSizeGib : poolFormula(freeGiB);
+  const poolGib = parsed.poolExplicit ? parsed.poolSizeGib : poolFormula(freeGiB, mode);
   poolGibUsed = poolGib;
   const ctx = {
     probe,
