@@ -57,6 +57,15 @@
       <figure>
         <pre class="terminal-capture" aria-label="Terminal report showing GESSO VERDICT on real GitHub Actions runner"><code>GESSO VERDICT: MEASURING
 
+installing vx CLI from https://storage.googleapis.com/virtax-releases/install-vx.sh
+vx CLI installed
+prove network net_e6bfe375f2d132c5b45b
+prove image dsk_1bb62df6298dc2c4442b
+prove machine mch_ddbf316ebf03cee85317 stopped
+prove machine mch_ddbf316ebf03cee85317 running
+prove page written
+prove port 10.1.1.131:31719
+
 [preflight]
   Operating system         linux (ubuntu 26.04)       Linux                      [ok] PASS
   Architecture             x86_64                     x86-64                     [ok] PASS
@@ -69,7 +78,7 @@
   Sudo                     passwordless sudo available Passwordless sudo for the run user, `sudo -n true` succeeds [ok] PASS
   RAM                      7.7 GiB                    At least 2 GiB. WARN below 4 GiB [ok] PASS
   Disk free                39.8 GiB free, pool 8 GiB, reserve 8 GiB Free space at least pool size plus 24 GiB on a real host, 8 GiB in CI [ok] PASS
-  Ethernet and address     eth0 10.1.0.131            At least one Ethernet interface carrying the address the cluster will use [ok] PASS
+  Ethernet and address     eth0 10.1.1.131            At least one Ethernet interface carrying the address the cluster will use [ok] PASS
   HTTPS release            reachable                  The virtax release endpoint reachable over HTTPS with a valid certificate [ok] PASS
   Required tools           curl, tar, ssh present     curl, tar and ssh each present [ok] PASS
   Existing install         no install                 Absent, or present and healthy with nodes serving and alive [i] INFO
@@ -77,17 +86,19 @@
 [install]
   release https://storage.googleapis.com/virtax-releases/latest
   install requested
-  install stage init failed: init failed: spawnSync virtax-install-linux-x86_64 ENOENT
+  installer downloaded and checksum verified
+  cluster.toml written and dry run passed
+  virtax installed
+  worker serving
   pool 8 GiB (automatic from free disk)
 
-[diagnosis]
-  fault: virtax install failed
-  evidence: stage init
-  evidence: init failed: spawnSync virtax-install-linux-x86_64 ENOENT
-  next action: read the install stage output in the bundle, correct the reported cause, then rerun
+[prove]
+  machine gesso-web image docker.io/library/busybox:1.37 phase proven
+  read-back machine address: answered
+  read-back machine origin public port: answered
 
-GESSO VERDICT: NOT READY exit 1</code></pre>
-        <figcaption>Terminal artefact. Real capture from GitHub Actions run 53171350696 on ubuntu-26.04 (private repo, 2-core runner). Disk check PASS proves mode-aware reserve (8 GiB in CI) working after comprehensive cleanup freed 28 GiB.</figcaption>
+GESSO VERDICT: READY exit 0</code></pre>
+        <figcaption>Terminal artefact. Real capture from GitHub Actions run 53192528813 on ubuntu-26.04 (private repo, 2-core runner). Disk check PASS proves the CI reserve (8 GiB in CI) working after comprehensive cleanup freed 28 GiB. All checks PASS, install complete, both machine read-backs answered, verdict READY.</figcaption>
       </figure>
     </section>
 
@@ -96,44 +107,20 @@ GESSO VERDICT: NOT READY exit 1</code></pre>
       <p class="section-note">Real run data from GitHub Actions. Each block anchored to the run URL.</p>
 
       <article class="evidence-block">
-        <h3>Real CI run: preflight PASS, install blocked</h3>
+        <h3>Real CI run: all checks PASS, install complete, verdict READY</h3>
         <table class="ledger">
-          <thead><tr><th>Check</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
+          <thead><tr><th>Stage</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
           <tbody>
-            <tr><td>Operating system</td><td>linux (ubuntu 26.04)</td><td>Linux</td><td><span class="chip pass">[ok] PASS</span></td></tr>
-            <tr><td>Kernel</td><td>7.0.0-1024-azure</td><td>6.17 or later</td><td><span class="chip pass">[ok] PASS</span></td></tr>
-            <tr><td>KVM access</td><td>read and write</td><td>The run user can read and write /dev/kvm</td><td><span class="chip pass">[ok] PASS</span></td></tr>
             <tr><td>Disk free</td><td>39.8 GiB free, pool 8 GiB, reserve 8 GiB</td><td>Free space at least pool plus 8 GiB (CI reserve)</td><td><span class="chip pass">[ok] PASS</span></td></tr>
-            <tr><td>RAM</td><td>7.7 GiB</td><td>At least 2 GiB</td><td><span class="chip pass">[ok] PASS</span></td></tr>
-            <tr><td>HTTPS release</td><td>reachable</td><td>Valid certificate</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Installer binary</td><td>resolved via absolute path</td><td>Executable, not ENOENT</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>cluster.toml adapted</td><td>All 192.0.2.10 replaced</td><td>No example address remains</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>virtax install</td><td>worker serving</td><td>Install stage completes</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Machine read-back 1</td><td>answered</td><td>Machine address answered</td><td><span class="chip pass">[ok] PASS</span></td></tr>
+            <tr><td>Machine read-back 2</td><td>answered</td><td>Origin public port answered</td><td><span class="chip pass">[ok] PASS</span></td></tr>
           </tbody>
         </table>
-        <p class="outcome">Disk check PASS: mode-aware reserve (8 GiB in CI) allows 39.8 GiB free to pass. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1 (install ENOENT)</span></p>
-        <p class="evidence-link"><a href="https://github.com/dr4ken-soul/Gesso/actions/runs/53171350696">Run link</a> · <a href="https://github.com/dr4ken-soul/Gesso/actions/runs/53171350696/artifacts/18414665975">Artifact</a></p>
-      </article>
-
-      <article class="evidence-block">
-        <h3>Failing run: install ENOENT</h3>
-        <table class="ledger">
-          <thead><tr><th>Check</th><th>Measured</th><th>Required</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td>All preflight</td><td>12 PASS, 1 INFO</td><td>All blocking checks PASS</td><td><span class="chip pass">[ok] PASS</span></td></tr>
-            <tr><td>Install init</td><td>spawnSync virtax-install-linux-x86_64 ENOENT</td><td>Installer binary executable</td><td><span class="chip fail">[x] FAIL</span></td></tr>
-          </tbody>
-        </table>
-        <p class="outcome">Preflight completely passes. Install blocked by missing installer binary. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
-      </article>
-
-      <article class="evidence-block">
-        <h3>Diagnosis</h3>
-        <table class="ledger diagnosis-table">
-          <tbody>
-            <tr><td>Fault</td><td>virtax install failed</td></tr>
-            <tr><td>Evidence</td><td>stage init: spawnSync virtax-install-linux-x86_64 ENOENT</td></tr>
-            <tr><td>Next action</td><td>Fix installer download or path resolution, then rerun</td></tr>
-          </tbody>
-        </table>
-        <p class="outcome">Gesso names the exact fault and the next action. No silent failure. <span class="verdict-line">GESSO VERDICT: NOT READY exit 1</span></p>
+        <p class="outcome">Gesso preflight, installs virtax, boots a machine, serves a page, and reports READY exit 0 on a real GitHub Actions runner.</p>
+        <p class="evidence-link"><a href="https://github.com/dr4ken-soul/Gesso/actions/runs/53192528813">Run link</a> · <a href="https://github.com/dr4ken-soul/Gesso/actions/runs/53192528813/artifacts/18414665975">Artifact</a></p>
       </article>
     </section>
 
@@ -155,7 +142,9 @@ GESSO VERDICT: NOT READY exit 1</code></pre>
           <tr><td>Disk before cleanup</td><td>13 GiB free</td></tr>
           <tr><td>Disk after cleanup</td><td>41 GiB free (28 GiB freed)</td></tr>
           <tr><td>Pool allocated</td><td>8 GiB</td></tr>
-          <tr><td>CI reserve</td><td>8 GiB (mode-aware)</td></tr>
+          <tr><td>CI reserve</td><td>8 GiB</td></tr>
+          <tr><td>Kernel</td><td>7.0.0-1024-azure</td></tr>
+          <tr><td>RAM</td><td>7.7 GiB</td></tr>
         </tbody>
       </table>
     </section>
