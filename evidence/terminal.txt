@@ -1,0 +1,42 @@
+GESSO VERDICT: MEASURING
+installing vx CLI from https://storage.googleapis.com/virtax-releases/install-vx.sh
+vx CLI installed
+prove network net_e82c997385e916ebe527
+prove image dsk_ea1f5f767d799f7de33d
+prove machine mch_95e98a2490aac65719e1 stopped
+prove machine mch_95e98a2490aac65719e1 running
+prove page written
+prove port 10.0.131.224:31926
+
+[preflight]
+  Operating system         linux (ubuntu 26.04)       Linux                      [ok] PASS
+  Architecture             x86_64                     x86-64                     [ok] PASS
+  Distribution             ubuntu 26.04               Linux distribution providing the kernel, glibc and systemd. Proven target Ubuntu 26.04 [ok] PASS
+  Kernel                   7.0.0-1021-aws             6.17 or later              [ok] PASS
+  glibc                    2.43                       2.34 or later              [ok] PASS
+  systemd                  running                    systemd running as init and systemctl answering [ok] PASS
+  KVM present              present                    /dev/kvm exists            [ok] PASS
+  KVM access               read and write             The run user can read and write /dev/kvm [ok] PASS
+  Sudo                     passwordless sudo available Passwordless sudo for the run user, `sudo -n true` succeeds [ok] PASS
+  RAM                      15.3 GiB                   At least 2 GiB. WARN below 4 GiB [ok] PASS
+  Disk free                116.1 GiB free, pool 8 GiB, reserve 8 GiB Free space at least pool size plus 24 GiB on a real host, 8 GiB in CI [ok] PASS
+  Ethernet and address     enp39s0 10.0.131.224       At least one Ethernet interface carrying the address the cluster will use [ok] PASS
+  HTTPS release            reachable                  The virtax release endpoint reachable over HTTPS with a valid certificate [ok] PASS
+  Required tools           curl, tar, ssh present     curl, tar and ssh each present [ok] PASS
+  Existing install         no install                 Absent, or present and healthy with nodes serving and alive [i] INFO
+
+[install]
+  release https://storage.googleapis.com/virtax-releases/latest
+  install requested
+  installer downloaded and checksum verified
+  cluster.toml written and dry run passed
+  virtax installed
+  worker serving
+  pool 8 GiB (automatic from free disk)
+
+[prove]
+  machine gesso-web image docker.io/library/busybox:1.37 phase proven
+  read-back machine address: answered
+  read-back machine origin public port: answered
+
+GESSO VERDICT: READY exit 0
