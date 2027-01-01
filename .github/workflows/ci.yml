@@ -86,6 +86,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Run tests
+        run: npm test
+
       - name: Run Gesso
         id: gesso
         uses: ./
