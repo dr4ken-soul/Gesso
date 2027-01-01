@@ -174,9 +174,11 @@ export const install = {
       return { healthy: false, detail: "operator key missing" };
     }
     const env = { ...process.env, VIRTAX_API: options.api, VIRTAX_API_KEY: apiKey };
+    // vx is installed by virtax-install up to ~/.local/bin/vx
+    const vxPath = process.env.HOME ? join(process.env.HOME, ".local", "bin", "vx") : "vx";
     let out = "";
     try {
-      out = execFileSync("vx", ["node", "list", "--json"], { encoding: "utf8", env }).trim();
+      out = execFileSync(vxPath, ["node", "list", "--json"], { encoding: "utf8", env }).trim();
     } catch (error) {
       return { healthy: false, detail: `vx node list failed: ${(error as Error).message}` };
     }
