@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 
 type Health = { healthy: boolean; detail: string };
@@ -8,6 +8,11 @@ type Health = { healthy: boolean; detail: string };
 const INSTALLER = "virtax-install-linux-x86_64";
 const SHA256SUMS = "SHA256SUMS";
 const RELEASE_URL_DEFAULT = "https://storage.googleapis.com/virtax-releases/latest";
+
+/** Absolute path to the installer binary under dir, so execFileSync is never misread as a PATH lookup. */
+function installerPath(dir: string): string {
+  return resolve(dir, INSTALLER);
+}
 
 /** Bounded download: 30 seconds per attempt, 3 retries, backoff 2, 5, 10 seconds. */
 export const DOWNLOAD_ATTEMPT_SECONDS = 30;
@@ -99,7 +104,7 @@ export const install = {
   initSingleNode(dir: string, options: { log: (line: string) => void }): { ok: boolean; error?: string } {
     void options;
     try {
-      execFileSync(join(dir, INSTALLER), ["init", "--example", "single-node"], {
+      execFileSync(installerPath(dir), ["init", "--example", "single-node"], {
         cwd: dir,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
@@ -136,7 +141,7 @@ export const install = {
   },
   dryRun(dir: string, options: { timeoutSeconds: number }): { ok: boolean; error?: string } {
     try {
-      execFileSync(join(dir, INSTALLER), ["up", "cluster.toml", "--dry-run"], {
+      execFileSync(installerPath(dir), ["up", "cluster.toml", "--dry-run"], {
         cwd: dir,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
@@ -149,7 +154,7 @@ export const install = {
   },
   runInstall(dir: string, options: { timeoutSeconds: number }): { ok: boolean; error?: string } {
     try {
-      execFileSync(join(dir, INSTALLER), ["up", "cluster.toml"], {
+      execFileSync(installerPath(dir), ["up", "cluster.toml"], {
         cwd: dir,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
