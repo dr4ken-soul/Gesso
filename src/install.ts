@@ -228,6 +228,22 @@ export const install = {
     const installed = this.runInstall(dir, { timeoutSeconds: options.timeoutSeconds });
     if (!installed.ok) return { ok: false, error: installed.error, stage: "install" };
 
+    // Install vx CLI for the health check. virtax-install up does not install vx;
+    // vx is a separate CLI installed by install-vx.sh from the same release bucket.
+    try {
+      const vxInstallerUrl = `${options.releaseUrl.replace(/\/latest\/?$/, "")}/install-vx.sh`;
+      options.log(`installing vx CLI from ${vxInstallerUrl}`);
+      execFileSync("bash", ["-lc", `curl -fsSL ${vxInstallerUrl} | sh`], {
+        cwd: dir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 60_000,
+      });
+      options.log("vx CLI installed");
+    } catch (error) {
+      options.log(`vx install failed (non-fatal): ${(error as Error).message}`);
+    }
+
     const health = this.checkHealth(dir, {
       api: options.address,
       keyPath: join(dir, ".virtax-state", "api-key"),
