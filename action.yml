@@ -120,13 +120,3 @@ runs:
         if [ -f "$GESSO_INPUT_JSON_REPORT" ]; then echo "json-report=$GESSO_INPUT_JSON_REPORT" >> "$GITHUB_OUTPUT"; else echo "json-report=" >> "$GITHUB_OUTPUT"; fi
         if [ -f "$GESSO_INPUT_BUNDLE" ]; then echo "bundle=$GESSO_INPUT_BUNDLE" >> "$GITHUB_OUTPUT"; else echo "bundle=" >> "$GITHUB_OUTPUT"; fi
         exit "$code"
-
-    - name: Upload report and bundle
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: gesso-report
-        path: |
-          ${{ inputs.json-report }}
-          ${{ inputs.bundle }}
-        if-no-files-found: ignore

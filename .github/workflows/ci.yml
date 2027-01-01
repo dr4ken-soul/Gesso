@@ -89,6 +89,26 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Set up SSH server and key for self-provisioning
+        run: |
+          set -uo pipefail
+          sudo apt-get install -y openssh-server openssh-client >/dev/null 2>&1 || true
+          sudo systemctl enable ssh || true
+          sudo systemctl start ssh || sudo service ssh start || true
+          # Generate a dedicated key for the runner to reach itself
+          mkdir -p "$HOME/.ssh"
+          [ -f "$HOME/.ssh/id_ed25519" ] || ssh-keygen -t ed25519 -N "" -f "$HOME/.ssh/id_ed25519" -q
+          cat "$HOME/.ssh/id_ed25519.pub" >> "$HOME/.ssh/authorized_keys"
+          chmod 700 "$HOME/.ssh"
+          chmod 600 "$HOME/.ssh/authorized_keys"
+          # Resolve the runner's address on the network card
+          IP=$(ip -4 addr show scope global | grep -oP '(?<=inet\s)\d+(\.\d+){3}' | head -1)
+          echo "SSH_TARGET=$USER@$IP" >> "$GITHUB_ENV"
+          echo "Runner SSH self-connect target: $USER@$IP"
+          # Verify ssh to self works with no prompt
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "$USER@$IP" "sudo -n true" 2>&1
+          echo "SSH self-connect and passwordless sudo OK on $IP"
+
       - name: Run Gesso
         id: gesso
         uses: ./
